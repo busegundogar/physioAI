@@ -338,7 +338,7 @@ export function LiveExercise() {
           DEMONSTRATION VIDEO
         </div>
 
-        {/* Start/Complete button area */}
+        {/* Complete button + Annotation area */}
         <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black flex flex-col items-center justify-center z-20 pb-8">
           {repCount >= 12 && (
             <Link to={`/patient/exercise/${id}/complete`} className="w-full">
@@ -347,6 +347,12 @@ export function LiveExercise() {
               </Button>
             </Link>
           )}
+          
+          {/* Annotation */}
+          <div className="mt-3 w-full bg-blue-900/80 backdrop-blur-sm border border-blue-400 rounded-lg p-3 text-xs">
+            <p className="font-semibold text-blue-200 mb-1">FR3: Real-time AI Feedback</p>
+            <p className="text-blue-100">BlazePose skeleton overlay with joint tracking, ROM polygon overlay, floating tilt gauge, live rep counting via pose analysis, speech synthesis feedback, and split-screen demo video reference.</p>
+          </div>
         </div>
       </div>
       

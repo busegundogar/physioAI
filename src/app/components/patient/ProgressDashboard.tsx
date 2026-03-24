@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { TrendingUp, Flame, Award, Calendar, Activity } from "lucide-react";
 import { Card } from "../ui/card";
+import { Badge } from "../ui/badge";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const weeklyAdherence = [
@@ -141,7 +142,10 @@ export function ProgressDashboard() {
       
       {/* Badges Grid */}
       <div className="px-5 mb-6">
-        <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest ml-1 mb-3">Achievements</h2>
+        <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest ml-1 mb-3 flex items-center gap-2">
+          <Award className="w-4 h-4 text-yellow-500" />
+          Achievements
+        </h2>
         <div className="grid grid-cols-2 gap-4">
           {badges.map((badge, idx) => (
             <div
@@ -155,6 +159,11 @@ export function ProgressDashboard() {
               {badge.earned && <div className={`absolute -right-4 -top-4 w-20 h-20 bg-gradient-to-br ${badge.color} rounded-full blur-xl opacity-20`}></div>}
               <div className="text-4xl mb-3 relative z-10">{badge.icon}</div>
               <div className="text-sm font-black text-gray-800 leading-tight relative z-10">{badge.name}</div>
+              {badge.earned && (
+                <Badge className="mt-2 bg-yellow-500 text-white text-[10px] font-bold border-0 relative z-10">
+                  Earned
+                </Badge>
+              )}
             </div>
           ))}
         </div>
@@ -170,6 +179,14 @@ export function ProgressDashboard() {
             </div>
           </Card>
         </Link>
+      </div>
+      
+      {/* Annotation */}
+      <div className="px-5 mt-4">
+        <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-4 text-xs shadow-sm">
+          <p className="font-bold text-[#0066CC] mb-1">FR5: Progress Tracking</p>
+          <p className="text-gray-600 font-medium">Weekly adherence chart, streak counter with health score, badges/gamification with earned status, form accuracy trend (area chart) over 14 days, and exercise history link.</p>
+        </div>
       </div>
     </div>
   );

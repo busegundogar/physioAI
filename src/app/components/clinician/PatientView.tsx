@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft, MessageSquare, FileEdit, Phone, AlertTriangle } from "lucide-react";
+import { Link, useParams, useNavigate } from "react-router";
+import { ArrowLeft, MessageSquare, FileEdit, AlertTriangle } from "lucide-react";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
@@ -101,100 +101,92 @@ const painReports = [
 
 export function PatientView() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   
+  const handleSendMessage = () => {
+    // Navigate to messages tab with this patient pre-selected
+    navigate(`/clinician/messages?patient=${id}`);
+  };
+  
   return (
-    <div className="p-6 max-w-7xl mx-auto bg-[#F8FAFC] min-h-screen">
+    <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="mb-8 bg-white p-8 rounded-3xl shadow-sm border border-gray-100 flex flex-col md:flex-row items-start justify-between gap-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 opacity-60 pointer-events-none"></div>
-        <div className="relative z-10 w-full">
-          <Link to="/clinician">
-            <Button variant="ghost" size="sm" className="mb-4 text-gray-500 hover:text-gray-900 rounded-full -ml-3">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Patients directory
-            </Button>
-          </Link>
+      <div className="mb-6">
+        <Link to="/clinician/patients">
+          <Button variant="ghost" size="sm" className="mb-4">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Patients
+          </Button>
+        </Link>
+        
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-1">{id}</h1>
+            <p className="text-gray-600">Post-knee surgery rehabilitation</p>
+            <p className="text-sm text-gray-500 mt-1">Program started: February 1, 2026</p>
+          </div>
           
-          <div className="flex flex-col md:flex-row items-end justify-between w-full gap-6">
-            <div className="flex items-center gap-5">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#0066CC] to-blue-400 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-4 ring-white">
-                {id?.replace('P_', '')[0]}
-              </div>
-              <div>
-                <h1 className="text-4xl font-extrabold text-gray-900 mb-1 tracking-tight">{id}</h1>
-                <p className="text-base font-semibold text-[#0066CC]">Post-knee surgery rehabilitation</p>
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-400 mt-2">
-                  <span className="w-2 h-2 rounded-full bg-[#00CC66] animate-pulse"></span>
-                  Program started: Feb 1, 2026
-                </div>
-              </div>
-            </div>
-            
-            <div className="flex gap-3">
-              <Button variant="outline" className="rounded-xl border-gray-200 shadow-sm font-bold hover:bg-gray-50 hover:text-[#0066CC] transition-colors h-11">
-                <MessageSquare className="w-4 h-4 mr-2 text-gray-400" />
-                Message
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleSendMessage}>
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Send Message
+            </Button>
+            <Link to={`/clinician/program/${id}`}>
+              <Button variant="outline">
+                <FileEdit className="w-4 h-4 mr-2" />
+                Edit Program
               </Button>
-              <Link to={`/clinician/program/${id}`}>
-                <Button className="rounded-xl shadow-[0_4px_12px_rgba(0,102,204,0.2)] font-bold bg-[#0066CC] hover:bg-[#0052A3] transition-colors h-11">
-                  <FileEdit className="w-4 h-4 mr-2" />
-                  Adjust Program
-                </Button>
-              </Link>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
       
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-8 bg-gray-200/50 p-1.5 rounded-xl block w-max">
-          <TabsTrigger value="overview" className="rounded-lg px-6 py-2.5 font-bold data-[state=active]:bg-white data-[state=active]:shadow-sm">Overview</TabsTrigger>
-          <TabsTrigger value="sessions" className="rounded-lg px-6 py-2.5 font-bold data-[state=active]:bg-white data-[state=active]:shadow-sm">Session History</TabsTrigger>
-          <TabsTrigger value="program" className="rounded-lg px-6 py-2.5 font-bold data-[state=active]:bg-white data-[state=active]:shadow-sm">Assigned Program</TabsTrigger>
+        <TabsList className="mb-6">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="sessions">Sessions</TabsTrigger>
+          <TabsTrigger value="program">Program</TabsTrigger>
         </TabsList>
         
         {/* Overview Tab */}
-        <TabsContent value="overview" className="mt-0">
+        <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
               {/* 30-Day Adherence */}
-              <Card className="p-7 rounded-3xl shadow-sm border-gray-100">
-                <h2 className="text-xl font-bold text-gray-900 mb-6">
+              <Card className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">
                   30-Day Adherence Trend
                 </h2>
-                <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
-                  <ResponsiveContainer width="100%" height={220}>
-                    <LineChart data={adherenceData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} dy={10} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
-                      <Line 
-                        type="monotone" 
-                        dataKey="value" 
-                        stroke="#0066CC" 
-                        strokeWidth={4}
-                        dot={{ fill: "#white", stroke: "#0066CC", strokeWidth: 2, r: 5 }}
-                        activeDot={{ r: 7, strokeWidth: 0, fill: "#0066CC" }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="mt-6 flex items-center justify-around text-center divide-x divide-gray-100">
-                  <div className="px-4">
-                    <div className="text-3xl font-black text-[#0066CC]">86%</div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">Current</div>
+                <ResponsiveContainer width="100%" height={200}>
+                  <LineChart data={adherenceData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Line 
+                      type="monotone" 
+                      dataKey="value" 
+                      stroke="#0066CC" 
+                      strokeWidth={3}
+                      dot={{ fill: "#0066CC", r: 4 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+                <div className="mt-4 grid grid-cols-3 gap-4 text-center">
+                  <div>
+                    <div className="text-2xl font-bold text-[#0066CC]">86%</div>
+                    <div className="text-sm text-gray-600">Current</div>
                   </div>
-                  <div className="px-4">
-                    <div className="text-3xl font-black text-gray-900">87%</div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">30-day Avg</div>
+                  <div>
+                    <div className="text-2xl font-bold text-gray-900">87%</div>
+                    <div className="text-sm text-gray-600">30-day Avg</div>
                   </div>
-                  <div className="px-4">
-                    <div className="text-3xl font-black text-[#00CC66]">+5%</div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">vs. Prev Month</div>
+                  <div>
+                    <div className="text-2xl font-bold text-[#00CC66]">+5%</div>
+                    <div className="text-sm text-gray-600">vs. Previous</div>
                   </div>
                 </div>
               </Card>
@@ -226,36 +218,34 @@ export function PatientView() {
               </Card>
               
               {/* Flagged Exercises */}
-              <Card className="p-7 rounded-3xl shadow-sm border-gray-100">
-                <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                  <span className="p-2 bg-red-50 rounded-lg"><AlertTriangle className="w-5 h-5 text-[#FF3B30]" /></span>
+              <Card className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-[#FF3B30]" />
                   Flagged Exercises
                 </h2>
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {flaggedExercises.map((exercise, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-5 border-l-4 border-l-[#FF3B30] border-y border-r border-red-50 rounded-r-2xl bg-white shadow-[0_4px_15px_rgba(0,0,0,0.02)] hover:shadow-md transition-all"
+                      className="flex items-start justify-between p-4 border border-red-200 rounded-lg bg-red-50"
                     >
-                      <div className="flex-1 pr-4">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="font-bold text-gray-900 text-base">
-                            {exercise.name}
-                          </div>
-                          <Badge className={`${
-                            exercise.severity === "high" 
-                              ? "bg-[#FF3B30]/10 text-[#FF3B30]" 
-                              : "bg-yellow-500/10 text-yellow-600"
-                          } border-0 font-bold px-2 py-0.5`}>
-                            {exercise.severity === "high" ? "High Priority" : "Medium"}
-                          </Badge>
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900 mb-1">
+                          {exercise.name}
                         </div>
-                        <div className="text-sm font-medium text-gray-500">
+                        <div className="text-sm text-gray-700 mb-2">
                           {exercise.issue}
                         </div>
+                        <Badge className={`${
+                          exercise.severity === "high" 
+                            ? "bg-[#FF3B30]" 
+                            : "bg-yellow-500"
+                        } text-white border-0`}>
+                          {exercise.severity === "high" ? "High Priority" : "Medium Priority"}
+                        </Badge>
                       </div>
-                      <Button variant="outline" size="sm" className="font-bold hover:bg-gray-50 h-9 rounded-xl">
-                        Review Video
+                      <Button variant="outline" size="sm">
+                        Review
                       </Button>
                     </div>
                   ))}
@@ -296,28 +286,28 @@ export function PatientView() {
             
             {/* Sidebar */}
             <div className="space-y-6">
-              <Card className="p-7 rounded-3xl shadow-sm border-gray-100 bg-white">
-                <h3 className="font-bold text-gray-900 mb-6 text-xl">Quick Stats</h3>
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between border-b border-gray-50 pb-4">
-                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Total Sessions</div>
-                    <div className="text-xl font-black text-gray-900">47</div>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-gray-50 pb-4">
-                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Current Streak</div>
-                    <div className="text-xl font-black text-[#0066CC] bg-blue-50 px-3 py-1 rounded-md">7 days</div>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-gray-50 pb-4">
-                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Last Active</div>
-                    <div className="text-sm font-bold text-gray-900">2 hours ago</div>
+              <Card className="p-6">
+                <h3 className="font-semibold text-gray-900 mb-4">Quick Stats</h3>
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm text-gray-600 mb-1">Total Sessions</div>
+                    <div className="text-2xl font-bold text-gray-900">47</div>
                   </div>
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Program Progress</div>
-                      <span className="text-sm font-black text-[#00CC66]">67%</span>
-                    </div>
-                    <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-[#0066CC] to-[#00CC66] w-2/3"></div>
+                    <div className="text-sm text-gray-600 mb-1">Current Streak</div>
+                    <div className="text-2xl font-bold text-[#0066CC]">7 days</div>
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-600 mb-1">Last Active</div>
+                    <div className="text-lg font-semibold text-gray-900">2 hours ago</div>
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-600 mb-1">Program Progress</div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#0066CC] w-2/3"></div>
+                      </div>
+                      <span className="text-sm font-semibold text-gray-900">67%</span>
                     </div>
                   </div>
                 </div>
@@ -333,10 +323,6 @@ export function PatientView() {
                   <Button className="w-full justify-start" variant="outline">
                     <FileEdit className="w-4 h-4 mr-2" />
                     Adjust Program
-                  </Button>
-                  <Button className="w-full justify-start" variant="outline">
-                    <Phone className="w-4 h-4 mr-2" />
-                    Schedule Call
                   </Button>
                 </div>
               </Card>

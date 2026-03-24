@@ -124,6 +124,14 @@ export function ExerciseSetup() {
           </ol>
         </div>
       </div>
+      
+      {/* Annotation */}
+      <div className="px-6 pb-4">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs">
+          <p className="font-semibold text-[#0066CC] mb-1">FR2: Setup Instructions</p>
+          <p className="text-gray-700">Shows demo video (YouTube embed or image placeholder) and camera positioning guidance before exercise begins. Dynamic content per exercise.</p>
+        </div>
+      </div>
     </div>
   );
 }

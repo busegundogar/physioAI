@@ -20,7 +20,7 @@ const alerts = [
     patientId: "P_12456",
     type: "pain",
     severity: "high",
-    message: "Patient reported pain level 7 during neck stretches",
+    message: "Patient reported pain level 7 during squats",
     timestamp: "5 hours ago",
     dismissed: false,
   },
