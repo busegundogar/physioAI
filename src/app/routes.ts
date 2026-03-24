@@ -7,6 +7,8 @@ import { LiveExercise } from "./components/patient/LiveExercise";
 import { SessionComplete } from "./components/patient/SessionComplete";
 import { ProgressDashboard } from "./components/patient/ProgressDashboard";
 import { ExerciseHistory } from "./components/patient/ExerciseHistory";
+import { PatientExercises } from "./components/patient/PatientExercises";
+import { PatientProfile } from "./components/patient/PatientProfile";
 import { PatientList } from "./components/clinician/PatientList";
 import { PatientView } from "./components/clinician/PatientView";
 import { ProgramEditor } from "./components/clinician/ProgramEditor";
@@ -23,11 +25,13 @@ export const router = createBrowserRouter([
     Component: PatientLayout,
     children: [
       { index: true, Component: ExerciseLibrary },
+      { path: "exercises", Component: PatientExercises },
       { path: "exercise/:id/setup", Component: ExerciseSetup },
       { path: "exercise/:id/live", Component: LiveExercise },
       { path: "exercise/:id/complete", Component: SessionComplete },
       { path: "progress", Component: ProgressDashboard },
       { path: "history/:exerciseId", Component: ExerciseHistory },
+      { path: "profile", Component: PatientProfile },
     ],
   },
   {

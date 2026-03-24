@@ -1,158 +1,355 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useParams } from "react-router";
-import { Pause, X } from "lucide-react";
+import { X, Loader2, Pause } from "lucide-react";
+import Webcam from "react-webcam";
+import * as tf from "@tensorflow/tfjs-core";
+import "@tensorflow/tfjs-backend-webgl";
+import * as poseDetection from "@tensorflow-models/pose-detection";
 import { Button } from "../ui/button";
-import { Progress } from "../ui/progress";
 
 export function LiveExercise() {
   const { id } = useParams();
-  const [repCount, setRepCount] = useState(5);
-  const [formAccuracy, setFormAccuracy] = useState(93);
-  const [feedback, setFeedback] = useState("Great depth! Straighten your back slightly");
-  const [jointStatus, setJointStatus] = useState({
-    leftShoulder: true,
-    rightShoulder: true,
-    leftElbow: false,
-    rightElbow: true,
-    leftHip: true,
-    rightHip: true,
-    leftKnee: true,
-    rightKnee: false,
-    leftAnkle: true,
-    rightAnkle: true,
+  const webcamRef = useRef<Webcam>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [repCount, setRepCount] = useState(0);
+  const [feedback, setFeedback] = useState("Loading AI Model. Please wait...");
+  const [isModelLoading, setIsModelLoading] = useState(true);
+
+  // To track states for rep counting seamlessly
+  const stateRef = useRef({
+    isSquatting: false,
+    repCount: 0,
+    framesSinceLastRep: 0,
+    lastSpoken: "",
+    formColor: "#FFFFFF",
+    currentTilt: 0,
   });
-  
-  // Simulate rep counting
-  useEffect(() => {
-    if (repCount < 12) {
-      const timer = setTimeout(() => {
-        setRepCount(repCount + 1);
-        // Vary form accuracy
-        setFormAccuracy(Math.floor(88 + Math.random() * 10));
-        
-        // Rotate through feedback messages
-        const feedbackMessages = [
-          "Great depth! Straighten your back slightly",
-          "Excellent form! Keep it up",
-          "Knees tracking nicely over toes",
-          "Good! Try to go a bit deeper",
-        ];
-        setFeedback(feedbackMessages[repCount % feedbackMessages.length]);
-        
-        // Randomly toggle some joints
-        setJointStatus({
-          ...jointStatus,
-          leftElbow: Math.random() > 0.7,
-          rightKnee: Math.random() > 0.6,
-        });
-      }, 3000);
-      return () => clearTimeout(timer);
+
+  const updateFeedback = (text: string) => {
+    if (text !== stateRef.current.lastSpoken) {
+      setFeedback(text);
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.05;
+        window.speechSynthesis.speak(utterance);
+      }
+      stateRef.current.lastSpoken = text;
     }
-  }, [repCount]);
-  
+  };
+
+  useEffect(() => {
+    let detector: poseDetection.PoseDetector | null = null;
+    let animationId: number;
+
+    const runPoseDetection = async () => {
+      try {
+        await tf.ready();
+        const model = poseDetection.SupportedModels.BlazePose;
+        const detectorConfig = {
+          runtime: 'tfjs',
+          modelType: 'lite',
+          enableSmoothing: true
+        };
+        detector = await poseDetection.createDetector(model, detectorConfig);
+        setIsModelLoading(false);
+        updateFeedback("Ready! Align face and shoulders.");
+
+        const detect = async () => {
+          if (
+            webcamRef.current &&
+            webcamRef.current.video &&
+            webcamRef.current.video.readyState === 4 &&
+            detector
+          ) {
+            const video = webcamRef.current.video;
+            const videoWidth = video.videoWidth;
+            const videoHeight = video.videoHeight;
+
+            if (webcamRef.current.video.width !== videoWidth) {
+              webcamRef.current.video.width = videoWidth;
+              webcamRef.current.video.height = videoHeight;
+              webcamRef.current.video.style.width = '100%';
+              webcamRef.current.video.style.height = '100%';
+              webcamRef.current.video.style.objectFit = 'cover';
+            }
+            
+            if (canvasRef.current && canvasRef.current.width !== videoWidth) {
+              canvasRef.current.width = videoWidth;
+              canvasRef.current.height = videoHeight;
+              canvasRef.current.style.width = '100%';
+              canvasRef.current.style.height = '100%';
+              canvasRef.current.style.objectFit = 'cover';
+            }
+
+            const poses = await detector.estimatePoses(video);
+
+            if (poses.length > 0 && canvasRef.current) {
+              const ctx = canvasRef.current.getContext("2d");
+              if (ctx) {
+                ctx.clearRect(0, 0, videoWidth, videoHeight);
+                analyzeForm(poses[0].keypoints);
+                drawSkeleton(poses[0].keypoints, ctx);
+              }
+            }
+          }
+          animationId = requestAnimationFrame(detect);
+        };
+
+        detect();
+      } catch (error) {
+        console.error("Error loading pose detection model:", error);
+        updateFeedback("Failed to load AI Model.");
+      }
+    };
+
+    runPoseDetection();
+
+    return () => {
+      if (animationId) cancelAnimationFrame(animationId);
+      if (detector) detector.dispose();
+    };
+  }, []);
+
+  const drawSkeleton = (keypoints: poseDetection.Keypoint[], ctx: CanvasRenderingContext2D) => {
+    const scoreThreshold = 0.3;
+    const POSE_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 7], // face left
+      [0, 4], [4, 5], [5, 6], [6, 8], // face right
+      [9, 10], // mouth
+      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], // Upper body
+      [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], // Torso & Left Leg
+      [27, 29], [29, 31], [31, 27], [24, 26], [26, 28], // Feet & Right Leg
+      [28, 30], [30, 32], [32, 28]                      // Right Foot
+    ];
+
+    const currentFormColor = stateRef.current.formColor || "#FFFFFF";
+    
+    // Parse the currentFormColor
+    let r=255, g=255, b=255;
+    if (currentFormColor === "#00CC66") { r=0; g=204; b=102; }
+    else if (currentFormColor === "#FFCC00") { r=255; g=204; b=0; }
+    else if (currentFormColor === "#FF3B30") { r=255; g=59; b=48; }
+
+    const p0 = keypoints[0]; // Nose
+    const p1 = keypoints[11]; // L Shoulder
+    const p2 = keypoints[12]; // R Shoulder
+
+    // 1) Draw Active ROM Polygon Overlay (Highlights active stretch area)
+    if (p0 && p1 && p2 && p0.score != null && p1.score != null && p2.score != null && p0.score > scoreThreshold && p1.score > scoreThreshold && p2.score > scoreThreshold) {
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.3)`;
+      ctx.fill();
+    }
+
+    // 2) Draw Skeleton Lines (crisp white)
+    POSE_CONNECTIONS.forEach(([i, j]) => {
+      const kp1 = keypoints[i];
+      const kp2 = keypoints[j];
+      if (kp1 && kp2 && kp1.score != null && kp2.score != null && kp1.score > scoreThreshold && kp2.score > scoreThreshold) {
+        ctx.beginPath();
+        ctx.moveTo(kp1.x, kp1.y);
+        ctx.lineTo(kp2.x, kp2.y);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.stroke();
+      }
+    });
+
+    // 3) Draw Joints (Bold white dots)
+    keypoints.forEach((kp) => {
+      if (kp.score != null && kp.score > scoreThreshold) {
+        ctx.beginPath();
+        ctx.arc(kp.x, kp.y, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = "white";
+        ctx.fill();
+      }
+    });
+
+    // 4) Draw Floating ROM Assessment Gauge
+    if (p0 && p1 && p2 && p0.score != null && p0.score > scoreThreshold) {
+        const tilt = stateRef.current.currentTilt || 0;
+        const fillHeight = Math.min(80, (tilt / 45) * 80);
+        
+        // Gauge X: floating near the shoulder
+        const gaugeX = Math.max(p1.x, p2.x) + 45;
+        const gaugeY = (p0.y + Math.min(p1.y, p2.y)) / 2;
+
+        // Vertical Bar background
+        ctx.beginPath();
+        ctx.moveTo(gaugeX, gaugeY - 40);
+        ctx.lineTo(gaugeX, gaugeY + 40);
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.4)";
+        ctx.stroke();
+
+        // Vertical Bar Fill 
+        ctx.beginPath();
+        ctx.moveTo(gaugeX, gaugeY + 40);
+        ctx.lineTo(gaugeX, gaugeY + 40 - fillHeight);
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.9)`; 
+        ctx.stroke();
+
+        // The bubble with the number
+        const bubbleY = gaugeY + 40 - fillHeight;
+        
+        ctx.beginPath();
+        ctx.arc(gaugeX + 35, bubbleY, 22, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(40, 40, 40, 0.85)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+        ctx.stroke();
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(Math.round(tilt).toString() + "°", gaugeX + 35, bubbleY + 1);
+        
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+    }
+  };
+
+  const analyzeForm = (keypoints: poseDetection.Keypoint[]) => {
+    const nose = keypoints[0];
+    const leftShoulder = keypoints[11];
+    const rightShoulder = keypoints[12];
+
+    if (nose && leftShoulder && rightShoulder && 
+        nose.score != null && leftShoulder.score != null && rightShoulder.score != null &&
+        nose.score > 0.4 && leftShoulder.score > 0.4 && rightShoulder.score > 0.4) {
+      
+      const neckX = (leftShoulder.x + rightShoulder.x) / 2;
+      const neckY = (leftShoulder.y + rightShoulder.y) / 2;
+
+      const dx = nose.x - neckX;
+      const dy = neckY - nose.y;
+      const tiltAngleRad = Math.atan2(dx, dy);
+      const tiltAngleDeg = tiltAngleRad * 180 / Math.PI;
+      const absoluteTilt = Math.abs(tiltAngleDeg);
+
+      stateRef.current.currentTilt = absoluteTilt;
+      stateRef.current.framesSinceLastRep += 1;
+
+      if (absoluteTilt > 25) {
+        if (!stateRef.current.isSquatting) {
+          stateRef.current.isSquatting = true;
+          updateFeedback("Great stretch! Hold it slightly, then return.");
+        }
+        stateRef.current.formColor = "#00CC66"; // Green = Good
+      } else if (absoluteTilt < 15) {
+        if (stateRef.current.isSquatting && stateRef.current.framesSinceLastRep > 15) {
+          stateRef.current.isSquatting = false;
+          stateRef.current.repCount += 1;
+          stateRef.current.framesSinceLastRep = 0;
+          setRepCount(stateRef.current.repCount);
+          updateFeedback("Good job!");
+        }
+        stateRef.current.formColor = "#FFFFFF"; // Neutral 
+      } else {
+        if (!stateRef.current.isSquatting) {
+          stateRef.current.formColor = "#FF3B30"; // Red = needs to stretch further
+        } else {
+          stateRef.current.formColor = "#FFCC00"; // Yellow on return
+        }
+      }
+    } else {
+      updateFeedback("Please make sure your face and shoulders are visible.");
+      stateRef.current.formColor = "#FFFFFF";
+      stateRef.current.currentTilt = 0;
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-black flex flex-col relative">
-      {/* Top Bar */}
-      <div className="absolute top-0 left-0 right-0 z-10 p-4 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent">
-        <Link to={`/patient/exercise/${id}/setup`}>
-          <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-            <X className="w-6 h-6" />
-          </Button>
-        </Link>
-        
-        <div className="text-white text-center">
-          <div className="text-4xl font-bold">
-            {repCount}<span className="text-2xl text-white/70">/12</span>
-          </div>
-          <div className="text-sm opacity-75">reps</div>
-        </div>
-        
-        <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-          <Pause className="w-6 h-6" />
-        </Button>
-      </div>
+    <div className="h-[100dvh] max-w-md mx-auto bg-black flex flex-col relative shadow-2xl overflow-hidden sm:border-x sm:border-neutral-800">
       
-      {/* Camera View with Skeleton Overlay */}
-      <div className="flex-1 relative bg-gray-800">
-        {/* Simulated camera feed */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-white/50 text-sm">Camera Feed</div>
-        </div>
-        
-        {/* Skeleton overlay */}
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 600">
-          {/* Head */}
-          <circle cx="200" cy="80" r="25" fill="none" stroke={jointStatus.leftShoulder ? "#00CC66" : "#FF3B30"} strokeWidth="3" />
-          
-          {/* Torso */}
-          <line x1="200" y1="105" x2="200" y2="250" stroke="white" strokeWidth="3" />
-          
-          {/* Shoulders */}
-          <circle cx="160" cy="130" r="8" fill={jointStatus.leftShoulder ? "#00CC66" : "#FF3B30"} />
-          <circle cx="240" cy="130" r="8" fill={jointStatus.rightShoulder ? "#00CC66" : "#FF3B30"} />
-          <line x1="160" y1="130" x2="200" y2="130" stroke="white" strokeWidth="3" />
-          <line x1="200" y1="130" x2="240" y2="130" stroke="white" strokeWidth="3" />
-          
-          {/* Arms */}
-          <line x1="160" y1="130" x2="140" y2="200" stroke="white" strokeWidth="3" />
-          <line x1="240" y1="130" x2="260" y2="200" stroke="white" strokeWidth="3" />
-          <circle cx="140" cy="200" r="8" fill={jointStatus.leftElbow ? "#00CC66" : "#FF3B30"} />
-          <circle cx="260" cy="200" r="8" fill={jointStatus.rightElbow ? "#00CC66" : "#FF3B30"} />
-          <line x1="140" y1="200" x2="130" y2="260" stroke="white" strokeWidth="3" />
-          <line x1="260" y1="200" x2="270" y2="260" stroke="white" strokeWidth="3" />
-          
-          {/* Hips */}
-          <circle cx="180" cy="250" r="8" fill={jointStatus.leftHip ? "#00CC66" : "#FF3B30"} />
-          <circle cx="220" cy="250" r="8" fill={jointStatus.rightHip ? "#00CC66" : "#FF3B30"} />
-          
-          {/* Legs */}
-          <line x1="180" y1="250" x2="170" y2="370" stroke="white" strokeWidth="3" />
-          <line x1="220" y1="250" x2="230" y2="370" stroke="white" strokeWidth="3" />
-          <circle cx="170" cy="370" r="8" fill={jointStatus.leftKnee ? "#00CC66" : "#FF3B30"} />
-          <circle cx="230" cy="370" r="8" fill={jointStatus.rightKnee ? "#00CC66" : "#FF3B30"} />
-          <line x1="170" y1="370" x2="165" y2="490" stroke="white" strokeWidth="3" />
-          <line x1="230" y1="370" x2="235" y2="490" stroke="white" strokeWidth="3" />
-          <circle cx="165" cy="490" r="8" fill={jointStatus.leftAnkle ? "#00CC66" : "#FF3B30"} />
-          <circle cx="235" cy="490" r="8" fill={jointStatus.rightAnkle ? "#00CC66" : "#FF3B30"} />
-        </svg>
-      </div>
-      
-      {/* Form Accuracy Meter */}
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 rounded-lg p-3 backdrop-blur-sm">
-        <div className="writing-vertical-rl text-center space-y-2">
-          <div className="text-white text-xs mb-2">Form</div>
-          <div className="h-32 w-8 bg-gray-700 rounded-full relative overflow-hidden">
-            <div 
-              className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#00CC66] to-[#00CC66]/80 transition-all duration-300"
-              style={{ height: `${formAccuracy}%` }}
-            />
-          </div>
-          <div className="text-white font-bold text-lg">{formAccuracy}%</div>
-        </div>
-      </div>
-      
-      {/* Feedback Banner */}
-      <div className="absolute bottom-20 left-0 right-0 px-4">
-        <div className="bg-[#0066CC] text-white px-4 py-3 rounded-lg shadow-lg max-w-md mx-auto">
-          <p className="text-center font-medium">{feedback}</p>
-        </div>
-      </div>
-      
-      {/* Bottom Annotation */}
-      <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-        <div className="max-w-md mx-auto bg-blue-900/80 backdrop-blur-sm border border-blue-400 rounded-lg p-3 text-xs">
-          <p className="font-semibold text-blue-200 mb-1">FR3: Real-time AI Feedback</p>
-          <p className="text-blue-100">Skeleton overlay with joint tracking (green=correct, red=incorrect), live rep counting, form accuracy meter, and contextual feedback</p>
-        </div>
-        
-        {repCount >= 12 && (
-          <Link to={`/patient/exercise/${id}/complete`}>
-            <Button className="w-full mt-3 bg-[#00CC66] hover:bg-[#00AA55] h-12">
-              Complete Exercise
+      {/* Top Header */}
+      <div className="absolute top-0 left-0 right-0 z-30 p-4 flex flex-col gap-2 bg-gradient-to-b from-black/90 pb-8 to-transparent">
+        <div className="flex items-center justify-between">
+          <Link to={`/patient/exercise/${id}/setup`}>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
+              <X className="w-6 h-6" />
             </Button>
           </Link>
-        )}
+          <div className="text-white text-center">
+            <div className="text-4xl font-bold bg-black/40 px-6 py-2 rounded-full border border-white/20 backdrop-blur-md">
+              {repCount}<span className="text-xl text-white/50">/12</span>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
+            <Pause className="w-6 h-6" />
+          </Button>
+        </div>
       </div>
+
+      {/* Top Half: Camera View */}
+      <div className="h-[55%] relative bg-gray-900 border-b-4 border-gray-800 flex items-center justify-center overflow-hidden">
+        {isModelLoading && (
+          <div className="absolute z-10 flex flex-col items-center justify-center text-white space-y-4">
+            <Loader2 className="w-10 h-10 animate-spin text-blue-500" />
+            <p className="font-medium animate-pulse text-sm">Loading Computer Vision...</p>
+          </div>
+        )}
+
+        <Webcam
+          ref={webcamRef}
+          mirrored={true}
+          audio={false}
+          className="absolute inset-0 w-full h-full object-cover"
+          videoConstraints={{ facingMode: "user" }}
+        />
+
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full object-cover z-10"
+          style={{ transform: "scaleX(-1)" }} 
+        />
+        
+        {/* Floating feedback text */}
+        <div className="absolute bottom-4 left-0 right-0 px-4 z-20">
+          <div className="bg-[#0066CC]/90 backdrop-blur-md border border-blue-400/50 text-white px-4 py-3 rounded-2xl shadow-2xl max-w-sm mx-auto transition-all">
+            <p className="text-center font-medium text-[15px]">{feedback}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Half: Demo Video */}
+      <div className="h-[45%] bg-black relative flex flex-col overflow-hidden pointer-events-auto">
+        <iframe 
+          src="https://www.youtube.com/embed/fA08D3nj-hs?autoplay=1&mute=1&loop=1&playlist=fA08D3nj-hs&controls=0" 
+          className="absolute inset-0 w-full h-[120%] -top-[10%] border-0 opacity-80"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        ></iframe>
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent pointer-events-none" />
+        
+        {/* Reference Label */}
+        <div className="absolute top-4 left-4 z-10 bg-black/60 backdrop-blur-md text-white/90 text-[10px] tracking-wider font-bold px-3 py-1.5 rounded-md border border-white/20">
+          DEMONSTRATION VIDEO
+        </div>
+
+        {/* Start/Complete button area */}
+        <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black flex flex-col items-center justify-center z-20 pb-8">
+          {repCount >= 12 && (
+            <Link to={`/patient/exercise/${id}/complete`} className="w-full">
+              <Button className="w-full bg-[#00CC66] hover:bg-[#00AA55] h-14 text-white font-bold text-xl rounded-2xl shadow-[0_4px_20px_rgba(0,204,102,0.4)] border border-[#00CC66]">
+                Complete Exercise
+              </Button>
+            </Link>
+          )}
+        </div>
+      </div>
+      
     </div>
   );
 }

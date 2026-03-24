@@ -1,8 +1,7 @@
 import { Link } from "react-router";
-import { TrendingUp, Flame, Award, Calendar } from "lucide-react";
+import { TrendingUp, Flame, Award, Calendar, Activity } from "lucide-react";
 import { Card } from "../ui/card";
-import { Badge } from "../ui/badge";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const weeklyAdherence = [
   { day: "Mon", completed: 3 },
@@ -26,140 +25,151 @@ const formAccuracyTrend = [
 ];
 
 const badges = [
-  { name: "Perfect Form Master", icon: "🎯", earned: true },
-  { name: "Week Warrior", icon: "💪", earned: true },
-  { name: "30 Day Streak", icon: "🔥", earned: false },
-  { name: "Early Bird", icon: "🌅", earned: true },
+  { name: "Perfect Form", icon: "🎯", color: "from-blue-400 to-[#0066CC]", earned: true },
+  { name: "Week Warrior", icon: "💪", color: "from-orange-400 to-red-500", earned: true },
+  { name: "30 Day Streak", icon: "🔥", color: "from-gray-300 to-gray-400", earned: false },
+  { name: "Early Bird", icon: "🌅", color: "from-yellow-400 to-orange-400", earned: true },
 ];
 
 export function ProgressDashboard() {
   return (
-    <div className="max-w-md mx-auto bg-gray-50 min-h-screen pb-6">
+    <div className="max-w-md mx-auto bg-[#F8FAFC] min-h-screen pb-24 font-sans">
       {/* Header */}
-      <div className="bg-[#0066CC] text-white p-6">
-        <div className="flex items-center gap-2 mb-2">
-          <TrendingUp className="w-6 h-6" />
-          <h1 className="text-2xl font-bold">Your Progress</h1>
-        </div>
-        <p className="text-white/80 text-sm">Keep up the great work!</p>
+      <div className="bg-white px-6 pt-10 pb-6 shadow-sm z-20 relative">
+        <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mb-2">My Progress</h1>
+        <p className="text-gray-500 font-medium">You are crushing your goals this week.</p>
       </div>
       
-      {/* Streak Card */}
-      <div className="px-4 -mt-4 mb-4">
-        <Card className="bg-gradient-to-r from-orange-500 to-red-500 text-white p-6 shadow-lg">
-          <div className="flex items-center justify-between">
+      {/* Main Metric Card */}
+      <div className="px-5 mt-6 mb-6">
+        <Card className="bg-gradient-to-br from-[#0066CC] to-[#00CC66] text-white p-7 shadow-[0_10px_30px_rgba(0,102,204,0.2)] rounded-3xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <div className="text-4xl font-bold mb-1">7 Days</div>
-              <div className="text-white/90">Current Streak</div>
-            </div>
-            <Flame className="w-16 h-16 opacity-80" />
-          </div>
-        </Card>
-      </div>
-      
-      {/* Weekly Adherence */}
-      <div className="px-4 mb-4">
-        <Card className="p-6">
-          <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-[#0066CC]" />
-            Weekly Adherence
-          </h2>
-          
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={weeklyAdherence}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Bar dataKey="completed" fill="#0066CC" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-          
-          <div className="mt-4 text-center text-sm text-gray-600">
-            <span className="font-semibold text-[#0066CC]">26 exercises</span> completed this week
-          </div>
-        </Card>
-      </div>
-      
-      {/* Form Accuracy Trend */}
-      <div className="px-4 mb-4">
-        <Card className="p-6">
-          <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[#00CC66]" />
-            Form Accuracy Trend
-          </h2>
-          
-          <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={formAccuracyTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-              <YAxis domain={[80, 100]} tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Line 
-                type="monotone" 
-                dataKey="accuracy" 
-                stroke="#00CC66" 
-                strokeWidth={3}
-                dot={{ fill: "#00CC66", r: 4 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-          
-          <div className="mt-4 text-center text-sm text-gray-600">
-            Average: <span className="font-semibold text-[#00CC66]">90.1%</span> over last 14 days
-          </div>
-        </Card>
-      </div>
-      
-      {/* Badges */}
-      <div className="px-4 mb-4">
-        <Card className="p-6">
-          <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Award className="w-5 h-5 text-yellow-500" />
-            Achievements
-          </h2>
-          
-          <div className="grid grid-cols-2 gap-3">
-            {badges.map((badge, idx) => (
-              <div
-                key={idx}
-                className={`p-4 rounded-lg border-2 text-center transition-all ${
-                  badge.earned
-                    ? "border-yellow-400 bg-yellow-50"
-                    : "border-gray-200 bg-gray-50 opacity-50"
-                }`}
-              >
-                <div className="text-3xl mb-2">{badge.icon}</div>
-                <div className="text-xs font-medium text-gray-700">{badge.name}</div>
-                {badge.earned && (
-                  <Badge className="mt-2 bg-yellow-500 text-white text-xs">
-                    Earned
-                  </Badge>
-                )}
+              <div className="text-sm font-bold text-white/80 uppercase tracking-widest mb-1">Health Score</div>
+              <div className="text-6xl font-black mb-1 tracking-tighter">91<span className="text-2xl text-white/80">%</span></div>
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-white/90">
+                <TrendingUp className="w-4 h-4" /> +4% from last week
               </div>
-            ))}
+            </div>
+            
+            <div className="w-20 h-20 rounded-full border-4 border-white/20 flex flex-col items-center justify-center p-2 relative">
+               <svg className="absolute inset-0 w-full h-full -rotate-90">
+                 <circle cx="36" cy="36" r="34" stroke="rgba(255,255,255,0.2)" strokeWidth="4" fill="transparent" />
+                 <circle cx="36" cy="36" r="34" stroke="#ffffff" strokeWidth="4" fill="transparent" strokeDasharray="213" strokeDashoffset="21" className="drop-shadow-md" />
+               </svg>
+               <Flame className="w-7 h-7 fill-yellow-300 text-yellow-300" />
+               <span className="font-bold text-xs">7 Days</span>
+            </div>
           </div>
         </Card>
       </div>
       
-      {/* View Detailed Stats Link */}
-      <div className="px-4 mb-4">
-        <Link to="/patient/history/squat">
-          <Card className="p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-[#0066CC]">View detailed exercise history</span>
-              <span className="text-[#0066CC]">→</span>
+      {/* Form Accuracy Trend (Area Chart) */}
+      <div className="px-5 mb-6">
+        <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest ml-1 mb-3">Form Accuracy History</h2>
+        <Card className="p-5 rounded-3xl shadow-sm border-0 bg-white">
+          <div className="flex items-center gap-3 mb-6">
+             <div className="p-2 bg-green-50 rounded-xl">
+               <Activity className="w-5 h-5 text-[#00CC66]" />
+             </div>
+             <div>
+               <div className="font-bold text-gray-900 leading-none">Averaging 90.1%</div>
+               <div className="text-xs font-semibold text-gray-400 mt-1">Excellent consistency over 2 weeks</div>
+             </div>
+          </div>
+          
+          <div className="h-[180px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={formAccuracyTrend} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorAccuracy" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#00CC66" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#00CC66" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={10} />
+                <YAxis domain={[75, 100]} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <Tooltip 
+                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}
+                  itemStyle={{ color: '#00CC66', fontWeight: 'bold' }}
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="accuracy" 
+                  stroke="#00CC66" 
+                  strokeWidth={4}
+                  fillOpacity={1} 
+                  fill="url(#colorAccuracy)" 
+                  activeDot={{ r: 6, strokeWidth: 0, fill: "#00CC66" }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+      
+      {/* Weekly Volume */}
+      <div className="px-5 mb-6">
+        <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest ml-1 mb-3">Rehab Volume</h2>
+        <Card className="p-5 rounded-3xl shadow-sm border-0 bg-white">
+          <div className="flex items-center justify-between mb-6">
+             <div>
+               <div className="font-bold text-gray-900 text-2xl">26</div>
+               <div className="text-xs font-bold text-[#0066CC] uppercase tracking-wider">Exercises Done</div>
+             </div>
+             <Calendar className="w-8 h-8 text-gray-300" />
+          </div>
+          
+          <div className="h-[160px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyAdherence} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={5} />
+                <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <Tooltip 
+                  cursor={{ fill: '#f8fafc' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: '12px', fontWeight: 'bold' }}
+                />
+                <Bar dataKey="completed" fill="#0066CC" radius={[6, 6, 6, 6]} barSize={30} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+      
+      {/* Badges Grid */}
+      <div className="px-5 mb-6">
+        <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest ml-1 mb-3">Achievements</h2>
+        <div className="grid grid-cols-2 gap-4">
+          {badges.map((badge, idx) => (
+            <div
+              key={idx}
+              className={`p-5 rounded-3xl relative overflow-hidden transition-all ${
+                badge.earned
+                  ? `bg-white shadow-sm border border-gray-100`
+                  : "bg-gray-100 opacity-60 grayscale border border-gray-200"
+              }`}
+            >
+              {badge.earned && <div className={`absolute -right-4 -top-4 w-20 h-20 bg-gradient-to-br ${badge.color} rounded-full blur-xl opacity-20`}></div>}
+              <div className="text-4xl mb-3 relative z-10">{badge.icon}</div>
+              <div className="text-sm font-black text-gray-800 leading-tight relative z-10">{badge.name}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      
+      {/* Detailed Log Link */}
+      <div className="px-5">
+        <Link to="/patient/history/neck-stretch">
+          <Card className="p-5 bg-[#0066CC] text-white rounded-2xl shadow-md border-0 flex items-center justify-between cursor-pointer hover:bg-[#0052A3] transition-colors">
+            <div className="font-bold">Exercise History Log</div>
+            <div className="bg-white/20 p-2 rounded-full">
+              <TrendingUp className="w-5 h-5" />
             </div>
           </Card>
         </Link>
-      </div>
-      
-      {/* Annotation */}
-      <div className="px-4">
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs">
-          <p className="font-semibold text-[#0066CC] mb-1">FR5: Progress Tracking</p>
-          <p className="text-gray-700">Weekly adherence chart, streak counter, badges/gamification, form accuracy trend over 14 days</p>
-        </div>
       </div>
     </div>
   );

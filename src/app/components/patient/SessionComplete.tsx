@@ -20,13 +20,15 @@ export function SessionComplete() {
   }, []);
   
   return (
-    <div className="max-w-md mx-auto bg-white min-h-screen flex flex-col">
+    <div className="max-w-md mx-auto bg-gray-50 min-h-screen flex flex-col font-sans selection:bg-[#00CC66]/30">
       {/* Celebration Header */}
-      <div className="bg-gradient-to-b from-[#00CC66] to-[#00AA55] text-white p-8 text-center relative overflow-hidden">
-        <div className="relative z-10">
-          <Trophy className="w-20 h-20 mx-auto mb-4" />
-          <h1 className="text-3xl font-bold mb-2">Great Work!</h1>
-          <p className="text-white/90">Session completed successfully</p>
+      <div className="bg-gradient-to-br from-[#00CC66] via-[#00AA55] to-[#007733] text-white p-10 pt-16 text-center relative overflow-hidden rounded-b-[2.5rem] shadow-lg">
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(0,255,100,0.4)] border border-white/30">
+            <Trophy className="w-12 h-12 text-[#D4F820]" />
+          </div>
+          <h1 className="text-4xl font-extrabold mb-2 tracking-tight">Great Work!</h1>
+          <p className="text-white/90 text-lg font-medium">Session completed successfully</p>
         </div>
         
         {/* Decorative stars */}
@@ -36,42 +38,49 @@ export function SessionComplete() {
       </div>
       
       {/* Session Stats */}
-      <div className="px-6 py-6 space-y-6">
-        <div className="bg-gray-50 rounded-lg p-6">
-          <h2 className="font-semibold text-gray-900 mb-4">Session Summary</h2>
+      <div className="px-5 py-6 space-y-6 flex-1">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 -mt-12 relative z-20">
+          <h2 className="font-bold text-gray-900 mb-5 text-lg">Session Summary</h2>
           
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="text-2xl font-bold text-[#0066CC]">12/12</div>
-              <div className="text-sm text-gray-600">Reps Completed</div>
+            <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100 flex flex-col items-center text-center transition-transform hover:scale-[1.02]">
+              <div className="text-3xl font-black text-[#0066CC] mb-1">12/12</div>
+              <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Reps Done</div>
             </div>
             
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="text-2xl font-bold text-[#00CC66]">93%</div>
-              <div className="text-sm text-gray-600">Form Accuracy</div>
+            <div className="bg-green-50/50 rounded-2xl p-5 border border-green-100 flex flex-col items-center text-center transition-transform hover:scale-[1.02]">
+              <div className="text-3xl font-black text-[#00CC66] mb-1">93%</div>
+              <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Accuracy</div>
             </div>
           </div>
           
-          <div className="mt-4 bg-white rounded-lg p-4 border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xl font-bold text-[#0066CC]">+15 Points</div>
-                <div className="text-sm text-gray-600">Achievement unlocked</div>
-              </div>
-              <Star className="w-10 h-10 text-yellow-500 fill-yellow-500" />
+          <div className="mt-4 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl p-4 border border-yellow-100 flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold text-yellow-600">+15 Points</div>
+              <div className="text-xs font-semibold text-yellow-700/70 uppercase tracking-wider mt-0.5">Achievement unlocked</div>
+            </div>
+            <div className="bg-white p-2 rounded-full shadow-sm">
+              <Star className="w-6 h-6 text-yellow-500 fill-yellow-500 animate-pulse" />
             </div>
           </div>
         </div>
         
         {/* Pain Level */}
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Any pain during this exercise?</h3>
+        <div className="bg-white border border-gray-100 shadow-sm rounded-3xl p-6">
+          <h3 className="font-bold text-gray-900 mb-5 text-lg">Any pain during this exercise?</h3>
           
-          <div className="space-y-4">
-            <div className="flex justify-between text-sm text-gray-600">
-              <span>No pain</span>
-              <span className="font-semibold text-lg text-gray-900">{painLevel[0]}</span>
-              <span>Severe pain</span>
+          <div className="space-y-6">
+            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-xl">
+              <span className="text-xs font-semibold text-gray-500 uppercase">No pain</span>
+              <span className={`text-3xl font-black ${
+                  painLevel[0] === 0 ? 'text-[#00CC66]' :
+                  painLevel[0] <= 3 ? 'text-yellow-500' :
+                  painLevel[0] <= 6 ? 'text-orange-500' :
+                  'text-[#FF3B30]'
+                }`}>
+                {painLevel[0]}
+              </span>
+              <span className="text-xs font-semibold text-gray-500 uppercase">Severe</span>
             </div>
             
             <Slider
@@ -79,10 +88,10 @@ export function SessionComplete() {
               onValueChange={setPainLevel}
               max={10}
               step={1}
-              className="w-full"
+              className="w-full cursor-pointer py-2"
             />
             
-            <div className="flex justify-between text-xs text-gray-500">
+            <div className="flex justify-between text-xs font-medium text-gray-400 px-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
                 <span key={num}>{num}</span>
               ))}
@@ -91,13 +100,13 @@ export function SessionComplete() {
         </div>
         
         {/* Notes */}
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <h3 className="font-semibold text-gray-900 mb-3">Add notes (optional)</h3>
+        <div className="bg-white border border-gray-100 shadow-sm rounded-3xl p-6">
+          <h3 className="font-bold text-gray-900 mb-3 text-lg">Add notes (optional)</h3>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="How did the exercise feel? Any concerns?"
-            className="min-h-24"
+            className="min-h-24 rounded-xl border-gray-200 focus:ring-[#0066CC] focus:border-[#0066CC] resize-none"
           />
         </div>
         
@@ -109,17 +118,17 @@ export function SessionComplete() {
       </div>
       
       {/* Bottom Button */}
-      <div className="mt-auto p-6 border-t border-gray-200">
+      <div className="mt-auto p-6 bg-white border-t border-gray-100">
         <Link to="/patient">
-          <Button className="w-full bg-[#0066CC] hover:bg-[#0052A3] h-12">
-            Continue
+          <Button className="w-full bg-[#0066CC] hover:bg-[#0052A3] h-14 text-lg font-bold rounded-xl shadow-[0_4px_15px_rgba(0,102,204,0.3)]">
+            Continue to Dashboard
           </Button>
         </Link>
         
-        <Link to="/patient/progress" className="block mt-3">
-          <Button variant="outline" className="w-full h-12">
-            <TrendingUp className="w-4 h-4 mr-2" />
-            View Progress
+        <Link to="/patient/progress" className="block mt-4">
+          <Button variant="outline" className="w-full h-14 text-base font-semibold rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+            <TrendingUp className="w-5 h-5 mr-2 text-[#00CC66]" />
+            View Progress Report
           </Button>
         </Link>
       </div>
